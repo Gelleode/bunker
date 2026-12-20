@@ -25,13 +25,14 @@ The standard Python bundle includes External Mods. The framework build requires 
 ## Build
 
 You need a Mac with Xcode, plus the tools in [BUILD.md](BUILD.md) except the
-Android ones, and Python 3.13 (`uv python install 3.13` is enough). Use your
-own decrypted 3.7.1 IPA: the Global game (`com.square-enix.NieRSPww`, English
+Android ones, and a host Python 3.13 for the iOS Python runtime
+(`uv python install 3.13` is enough). Use your own decrypted 3.7.1 IPA: the
+Global game (`com.square-enix.NieRSPww`, English
 and Korean) or the Japanese one (`com.square-enix.NieRSPjp`, experimental; see
 [The Japanese game](#the-japanese-game)).
 
 ```sh
-python3.11 scripts/build.py \
+uv run python scripts/build.py \
   --ipa /path/to/com.square-enix.NieRSPww_3.7.1.ipa \
   --master /path/to/20240404193219.bin.e
 ```
@@ -39,7 +40,7 @@ python3.11 scripts/build.py \
 For the Japanese game, give its IPA and its master data, `20240405123139.bin.e`:
 
 ```sh
-python3.11 scripts/build.py \
+uv run python scripts/build.py \
   --ipa /path/to/com.square-enix.NieRSPjp_v3.7.1.ipa \
   --master /path/to/20240405123139.bin.e
 ```
@@ -64,7 +65,7 @@ profile that includes your device. One way to get the profile is to let
 Xcode create it with the helper project:
 
 ```sh
-python3 ios/devtools/generate_project.py
+uv run python ios/devtools/generate_project.py
 xcodebuild -project ios/devtools/LunarDevice.xcodeproj -scheme Provision \
   -destination 'id=<device UDID>' -derivedDataPath .build/ios-devtools \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
@@ -72,7 +73,7 @@ xcodebuild -project ios/devtools/LunarDevice.xcodeproj -scheme Provision \
 cp .build/ios-devtools/Build/Products/Debug-iphoneos/Provision.app/embedded.mobileprovision \
   inputs/ios-development.mobileprovision
 
-python3.11 scripts/build.py --ipa ... --master ... \
+uv run python scripts/build.py --ipa ... --master ... \
   --bundle-id <bundle ID> --sign-identity '<codesign identity>' \
   --profile inputs/ios-development.mobileprovision
 xcrun devicectl device install app --device <device UDID> artifacts/bunker.ipa
@@ -86,7 +87,7 @@ To sign an IPA that is already built, such as the web builder's, use
 keeps everything else the builder set, such as the port offset:
 
 ```sh
-python3.11 ios/tools/sign_ipa.py bunker.ipa --bundle-id com.square-enix.NieRSPww \
+uv run python ios/tools/sign_ipa.py bunker.ipa --bundle-id com.square-enix.NieRSPww \
   --sign-identity '<codesign identity>' --profile inputs/ios-development.mobileprovision
 xcrun devicectl device install app --device <device UDID> bunker-signed.ipa
 ```
@@ -126,20 +127,21 @@ binaries and by the tests below, not yet played on an iPhone, iPad or Mac. See
 [Android regions](ANDROID-REGIONS.md) for what was checked on the Japanese APK.
 
 To check every address against your own IPAs and master data (nothing is
-changed), with pytest from `scripts/requirements-test.txt`:
+changed), use the uv environment:
 
 ```sh
+uv sync --locked
 export BUNKER_GLOBAL_IPA=/private/com.square-enix.NieRSPww_3.7.1.ipa
 export BUNKER_JP_IPA=/private/com.square-enix.NieRSPjp_v3.7.1.ipa
 export BUNKER_TEST_GLOBAL_MASTER=/private/20240404193219.bin.e
 export BUNKER_TEST_JP_MASTER=/private/20240405123139.bin.e
-cd ios/tools && python3.11 -m pytest test_ios_regions.py -v
+uv run python -m pytest ios/tools/test_ios_regions.py -v
 ```
 
 To derive the map again, put each game's `UnityFramework`,
 `global-metadata.dat` and Il2CppDumper's `dump/script.json` in a private
 folder, then run
-`python3.11 ios/tools/derive_ios_regions.py --global-dir /private/global --jp-dir /private/jp`.
+`uv run python ios/tools/derive_ios_regions.py --global-dir /private/global --jp-dir /private/jp`.
 
 ## Updates
 
@@ -193,10 +195,10 @@ Then put the 20 GB of files on the device in one of these ways:
   and keep a drive connected while playing. Otherwise, the launcher asks you to
   reconnect it or choose again. iCloud Drive folders can only be copied, because
   iOS can remove their local copies.
-- Finder: run `python3.11 scripts/prepare_assets.py --source client/ios-dump
-  --output phone-assets/ios/assets`, then select the device, open **Files**, and
-  drag `assets` onto **NieR**. Then tap **Check again**. (Finder skips the
-  app's import, so use the prepared folder.)
+- Finder: run
+  `uv run python scripts/prepare_assets.py --source client/ios-dump --output phone-assets/ios/assets`,
+  then select the device, open **Files**, and drag `assets` onto **NieR**. Then
+  tap **Check again**. (Finder skips the app's import, so use the prepared folder.)
 - From a Mac with developer tools:
   `xcrun devicectl device copy to --device <UDID> --domain-type appDataContainer --domain-identifier <bundle ID> --source phone-assets/ios/assets --destination Documents/assets`
 
@@ -281,10 +283,10 @@ background, so the page can still reach the server. Finish signing in quickly.
 
 ## Checks
 
-Pytest comes from `scripts/requirements-test.txt`.
+Use the uv environment: `uv sync --locked` and `uv run ...`.
 
 ```sh
-python3 -m pytest ios/tools
+uv run python -m pytest ios/tools
 ios/tools/simulator_smoke.sh .build/ios/master/20240404193219.bin.e
 ```
 
@@ -300,6 +302,6 @@ xcodebuild -project ios/devtools/LunarDevice.xcodeproj -scheme Control \
   -destination 'id=<UDID>' -derivedDataPath .build/ios-devtools \
   -allowProvisioningUpdates LUNAR_TEAM=<team ID> LUNAR_BUNDLE_ID=<bundle ID> build-for-testing
 export LUNAR_DEVICE=<UDID> LUNAR_BUNDLE_ID=<bundle ID>
-python3 ios/devtools/device.py screenshot shot.png
-python3 ios/devtools/device.py tap 0.5 0.5
+uv run python ios/devtools/device.py screenshot shot.png
+uv run python ios/devtools/device.py tap 0.5 0.5
 ```

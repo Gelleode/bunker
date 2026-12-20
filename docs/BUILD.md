@@ -18,8 +18,12 @@ The standard Android build includes the local External Mods manager. Install Rus
 Use macOS or Linux with:
 
 - Git, Make, Go 1.25.8 or newer, `protoc`, and `apktool`.
-- Python 3.11.9 or newer, available as `python3.11`. Run the build with it. An
-  older `python3` (such as macOS's 3.9) cannot run it.
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/). It manages the
+  project's Python 3.11 environment (pinned in `.python-version`; downloaded if
+  needed). `uv sync --locked` creates `.venv` with all dependency groups (runtime,
+  build, notice tools, browser tests, pytest, Ruff and mypy). On Unix shells,
+  `direnv allow` can do this automatically through `.envrc`; CI and Windows use
+  the `uv sync` and `uv run` commands directly.
 - A JDK, 17 or newer (the latest works). Java is always compiled with JDK 21:
   Gradle uses an installed JDK 21 or downloads one the first time (newer JDKs
   cannot compile for Android themselves). When the `java` it finds is older
@@ -30,17 +34,57 @@ Use macOS or Linux with:
 Install the SDK components with Android Studio's SDK Manager. If `ANDROID_HOME` is not
 set, the build looks for the SDK at `~/Library/Android/sdk` on macOS or `~/Android/Sdk` on
 Linux. The computer needs Internet access to download build dependencies.
-On macOS with Homebrew: `brew install go protobuf apktool python@3.11`.
+On macOS with Homebrew: `brew install go protobuf apktool uv`.
 
-For the iPhone build, see [iOS](IOS.md): it needs a Mac with Xcode and
-Python 3.13 instead of the Android tools.
+For the iPhone build, see [iOS](IOS.md): it needs a Mac with Xcode and a host
+Python 3.13 (`uv python install 3.13`) instead of the Android tools.
+
+### Python development environment (uv + direnv)
+
+All Python tooling uses one locked environment defined in `pyproject.toml`,
+`uv.lock` and `.python-version`: the groups cover runtime, build, notice tools,
+browser tests, pytest and the static checks (Ruff and mypy). Create or update
+`.venv` explicitly:
+
+```sh
+uv sync --locked
+```
+
+`.python-version` pins the default interpreter to Python 3.11; `uv` installs it
+if needed and gives you the pinned Ruff, mypy, pytest and dependencies. The
+default groups include all of them.
+
+On Unix you can let [direnv](https://direnv.net/) (2.38 or newer) do this
+automatically whenever you enter the checkout. The tracked `.envrc` loads local
+configuration and activates the uv project with direnv's built-in `layout uv`:
+
+- `.env` (KEY=VALUE) is loaded with `dotenv_if_exists` — put local values such
+  as `ANDROID_HOME`, `BUNKER_DUMP`, `BUNKER_GAME_LIB`, or private test paths here.
+- `.envrc.local` is sourced with `source_env_if_exists` for extra shell commands.
+- `layout uv` syncs the project with `uv sync --frozen` and activates `.venv`.
+
+After installing direnv, run `direnv allow` once in the checkout. Without
+direnv (or on Windows), source `.env` manually if needed and use `uv run`
+for commands:
+
+```sh
+uv run python scripts/unit_tests.py
+uv run python scripts/check_python_static.py
+uv run python -m pytest scripts
+```
+
+`scripts/unit_tests.sh` and `scripts/check_python_static.sh` are Unix wrappers
+around those two runners. Browser tests additionally need Chromium
+(`uv run python -m playwright install chromium`) and skip without it.
+To change dependencies, edit `[dependency-groups]` in `pyproject.toml` and run
+`uv lock`.
 
 ## 3. Clone and build
 
 ```sh
 git clone --recurse-submodules https://github.com/veritr1x/bunker.git
 cd bunker
-python3.11 scripts/build.py \
+uv run python scripts/build.py \
   --apk /path/to/original-game.apk \
   --master /path/to/20240404193219.bin.e
 ```
@@ -67,7 +111,7 @@ They come from a notice pack that is not in this repository. Fetch the pinned
 pack before building, or the build has no notices:
 
 ```sh
-python3.11 scripts/notices.py
+uv run python scripts/notices.py
 ```
 
 It downloads the file named in `notices.lock.json` to `inputs/bunker-notices-pinned.zip`
@@ -119,7 +163,7 @@ it does not own it. If you choose other files later, the app removes only the
 link. If the folder is moved or deleted, the launcher tells you. Choose it again.
 
 The import refuses a dump if its revision 0 points to files in other revisions.
-The tested dump does not do this. `scripts/prepare_assets.py --source <extracted folder>`
+The tested dump does not do this. `uv run python scripts/prepare_assets.py --source <extracted folder>`
 is optional. It writes a ready `phone-assets/assets` folder with only revision 0
 and checks it. This folder is smaller to copy. Its output is about 20.9 GB.
 Allow at least 50 GB free on the phone during import. The game's cache may need
@@ -166,7 +210,7 @@ server is running. If you cannot free the port, build with an offset. The
 offset moves all three ports. This is experimental; use the same offset for every update:
 
 ```sh
-python3.11 scripts/build.py --apk /path/to/game.apk --master /path/to/master.bin.e \
+uv run python scripts/build.py --apk /path/to/game.apk --master /path/to/master.bin.e \
   --port-offset 30000
 ```
 
@@ -230,8 +274,8 @@ For optional editor integration checks, use a disposable copy of a save with
 player 1 and the prepared resources. The test makes its own working copies:
 
 ```sh
-.build/venv/bin/pip install -r scripts/requirements-test.txt
-.build/venv/bin/python android/tools/test_tools.py \
+uv sync --locked
+uv run python android/tools/test_tools.py \
   --save /path/to/game.db \
   --assets /path/to/prepared/assets \
   --master android/app/src/main/assets/lunar/20240404193219.bin.e \
@@ -246,16 +290,15 @@ separate from these checks. See [validation](VALIDATION.md).
 The small asset-preparation safety checks need no game files:
 
 ```sh
-python3 -m pytest scripts
+uv run python -m pytest scripts
 ```
 
-To measure coverage and find changed lines without tests, install
-`scripts/requirements-test.txt` (which includes pytest-cov and diff-cover) and
-run from the project root:
+To measure coverage and find changed lines without tests, use the uv
+environment (which includes pytest-cov and diff-cover) from the project root:
 
 ```sh
-python3 -m pytest scripts --cov=scripts --cov-report=xml:coverage.xml
-diff-cover coverage.xml --compare-branch=upstream/main
+uv run python -m pytest scripts --cov=scripts --cov-report=xml:coverage.xml
+uv run diff-cover coverage.xml --compare-branch=upstream/main
 ```
 
 Adjust `--cov` (and the test paths) to the package or directory under test, such
@@ -263,17 +306,17 @@ as `android/tools`, `ios/tools` or `web`.
 
 ## Releases
 
-`scripts/unit_tests.sh` runs the release's unit tests, the same ones CI runs before every
-release and on every push to main. The Deck Builder page tests run in a headless browser
-(`scripts/requirements-web-tests.txt`, then `python3 -m playwright install chromium`) and are
-skipped without one.
+`scripts/unit_tests.py` (also available through the Unix wrapper `scripts/unit_tests.sh`)
+runs the release's unit tests, the same ones CI runs before every release and on every
+push to main. The Deck Builder page tests run in a headless browser and are
+skipped without one (`uv run python -m playwright install chromium`).
 
 To cut a release, write its `CHANGELOG.md` section first (`## 1.10.5 (YYYY-MM-DD)`, a summary,
 and the dated sections under it; README.md and docs/VALIDATION.md may change with it), then:
 
 ```sh
-scripts/release.py 1.10.5 --dry-run   # the checks and the tests, nothing written
-scripts/release.py 1.10.5 --push      # commit "Release 1.10.5", tag v1.10.5, push both
+uv run python scripts/release.py 1.10.5 --dry-run   # the checks and the tests, nothing written
+uv run python scripts/release.py 1.10.5 --push      # commit "Release 1.10.5", tag v1.10.5, push both
 ```
 
 It releases only from main as it is on GitHub, after the tests pass, and only a version after

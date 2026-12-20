@@ -11,7 +11,7 @@ were being prepared waited on the server, and that reload cancelled it: the
 tap did nothing. A tab tapped first now wins.
 
 Pages are rendered from overlays/python/web/templates with stand-in answers.
-Needs playwright and jinja2 (scripts/requirements-web-tests.txt) and a browser;
+Needs playwright and jinja2 (uv dependency group web-tests) and a browser;
 skipped without them.
 """
 

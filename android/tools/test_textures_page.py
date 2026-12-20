@@ -28,7 +28,7 @@ if FastAPI is not None:
     import android_textures
     import bunker_text
 else:
-    android_textures = None
+    android_textures = None  # type: ignore[assignment]
 
 GIB = 1 << 30
 

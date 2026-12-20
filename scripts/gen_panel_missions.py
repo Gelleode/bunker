@@ -18,7 +18,7 @@ A few panels name what the sources don't record or a Japanese-only event
 ("Clear a conditional quest", "Record: Garden of Blessing"); they get the
 nearest rule Bunker can count and "standin": true, and keep their own wording.
 
-  python3.11 scripts/gen_panel_missions.py --master-json DIR --text-db archive.db
+  uv run python scripts/gen_panel_missions.py --master-json DIR --text-db archive.db
     [--output overlays/server/internal/missions/panel_missions.json]
 """
 import argparse

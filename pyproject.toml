@@ -1,12 +1,70 @@
-# Static-check and test-runner configuration only; Python runtime dependencies
-# live in the per-platform requirements files and embedded runtimes.
+# Development environment, test-runner and static-check configuration.
+# This is not a packaged Python project (`package = false`), so there are no
+# [project] dependencies; runtime libraries for the embedded platforms live in
+# their own build files, mirrored by the `runtime` group below. Create .venv from
+# uv.lock with `uv sync --locked`, using the Python 3.11 pinned in
+# .python-version (or let direnv load .envrc).
 
-[tool.pytest.ini_options]
-addopts = "-ra --strict-markers --durations=20"
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
-asyncio_default_test_loop_scope = "function"
-timeout = 120
+[project]
+name = "bunker"
+version = "2.7.0"
+description = "Bunker development environment"
+requires-python = ">=3.11"
+
+[tool.uv]
+package = false
+default-groups = "all"
+
+[dependency-groups]
+runtime = [
+    "fastapi==0.115.14",
+    "pydantic==1.10.22",
+    "uvicorn==0.34.3",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.20",
+    "httpx==0.28.1",
+]
+build = [
+    "pycryptodome==3.21.0",
+    "msgpack==1.1.1",
+    "lz4==4.3.2",
+    "fonttools==4.56.0",
+]
+notices = [
+    "Pillow==11.3.0",
+    "beautifulsoup4==4.13.4",
+    "html5lib==1.1",
+]
+web-tests = [
+    "playwright==1.64.1",
+    "jinja2==3.1.6",
+]
+test = [
+    {include-group = "build"},
+    {include-group = "runtime"},
+    {include-group = "web-tests"},
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "pytest-randomly==5.1.0",
+    "pytest-timeout==2.4.0",
+    "pytest-xdist==3.9.0",
+    "diff-cover==12.0.0",
+]
+static = [
+    {include-group = "runtime"},
+    "mypy==2.4.1",
+    "ruff==0.17.7",
+]
+
+[tool.pytest]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--durations=20",
+    "--doctest-modules",
+]
+timeout = "120"  # seconds
 
 [tool.ruff]
 target-version = "py311"
@@ -20,15 +78,161 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-# Initial baseline for the legacy runtime. Enable more rules as modules
-# are rewritten/typed; strict modules are checked with ruff-strict.toml and
-# tests with the lighter ruff-tests.toml profile. Import-outside-top-level
-# (PLC0415) stays off here: legacy/migrated routes intentionally lazy-import
-# stateful deckbuilder/sim modules (sim.use reloads table-backed modules) and
-# optional platform/runtime helpers; strict modules enforce it instead.
-select = ["E4", "E7", "E9", "F"]
+# Strict production rules are the default profile. Legacy runtime modules stay
+# on the initial E4/E7/E9/F baseline and tests use a lighter profile via
+# per-file ignores below; the check runner clears those overrides for strict
+# paths. Lazy imports (PLC0415) are allowed in legacy runtime modules and tests
+# (stateful deckbuilder/sim modules and per-test patching), but strict modules
+# enforce the selected Pylint rules.
+select = [
+    "A",       # flake8-builtins: no shadowing builtins
+    "B",       # flake8-bugbear: likely bugs
+    "C4",      # flake8-comprehensions
+    "C90",     # mccabe: cyclomatic complexity
+    "COM",     # flake8-commas
+    "D",       # pydocstyle: docstring conventions
+    "DTZ",     # flake8-datetimez: timezone-aware datetimes
+    "E",       # pycodestyle errors
+    "ERA",     # eradicate: no commented-out code
+    "EXE",     # flake8-executable: shebangs/permissions
+    "F",       # pyflakes: undefined names/unused imports
+    "FBT",     # flake8-boolean-trap: boolean parameter hygiene
+    "FLY",     # flynt: f-string conversion
+    "FURB",    # refurb
+    "G",       # flake8-logging-format
+    "I",       # isort: import ordering
+    "ICN",     # flake8-import-conventions
+    "ISC",     # implicit string concatenation
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PERF",    # perflint
+    "PIE",     # flake8-pie
+    "PL",      # pylint rules (full PL family)
+    "PT",      # flake8-pytest-style
+    "PTH",     # flake8-use-pathlib
+    "Q",       # flake8-quotes
+    "RET",     # flake8-return
+    "RSE",     # flake8-raise
+    "RUF",     # ruff-specific rules
+    "S",       # flake8-bandit: security checks
+    "SIM",     # flake8-simplify
+    "SLF",     # flake8-self: private member access
+    "SLOT",    # flake8-slots
+    "T10",     # flake8-debugger (stable selector for `debugger`)
+    "TRY",     # tryceratops: exception handling style
+    "UP",      # pyupgrade
+    "W",       # pycodestyle warnings
+    "YTT",     # flake8-2020: useless sys.version checks
+]
+# House-style exceptions plus formatter-conflict ignores.
 ignore = [
-    "E731",  # lambda assignment
+    "C901",    # complex-structure: complex functions allowed (layout/format code)
+    "COM812",  # trailing comma conflicts with formatter output
+    "COM819",  # prohibited trailing comma conflicts with formatter output
+    "D101",    # undocumented-public-class: small DTO/protocol rows carry intent in fields
+    "D102",    # undocumented-public-method: protocol/route methods are self-describing
+    "D103",    # TEMP (next Ruff cleanup PR): existing functions still lack docstrings
+    "D107",    # undocumented-public-init: DTO init prose lives on the class
+    "D202",    # TEMP (next Ruff cleanup PR): existing blank lines after docstrings
+    "D203",    # incorrect-blank-line-before-class: incompatible with D211
+    "D213",    # multi-line-summary-second-line: incompatible with D212
+    "D401",    # non-imperative-mood: descriptive docstrings read fine
+    "E731",    # lambda assignment allowed
+    "FBT001",  # boolean-typed positional parameter allowed in signatures
+    "FBT002",  # boolean default positional parameter allowed
+    "FBT003",  # boolean positional argument allowed at call sites
+    "ISC001",  # single-line implicit string concat conflicts with formatter
+    "PLR0912", # too-many-branches allowed (layout/flag parsing)
+    "PLR0913", # too-many-arguments allowed (builder/spec APIs)
+    "PLR0914", # too-many-locals allowed (header/table parsing)
+    "PLR0915", # too-many-statements allowed (format readers)
+    "PLR0917", # too-many-positional-arguments allowed (builder/spec APIs)
+    "PLR2004", # magic-value-comparison allowed (protocol flags/constants)
+    "Q000",    # quote style is owned by the formatter
+    "RUF100",  # TEMP (next Ruff cleanup PR): old # noqa comments for dropped BLE rules remain
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Initial baseline for the legacy runtime: only E4/E7/E9/F (E731 ignored above).
+# Every other strict family is deferred until each module is migrated.
+"android/app/src/main/python/**" = [
+    "A",       # flake8-builtins: no shadowing builtins
+    "B",       # flake8-bugbear: likely bugs
+    "C4",      # flake8-comprehensions
+    "C90",     # mccabe: cyclomatic complexity
+    "COM",     # flake8-commas
+    "D",       # pydocstyle: docstring conventions
+    "DTZ",     # flake8-datetimez: timezone-aware datetimes
+    "E1",      # pycodestyle: indentation
+    "E2",      # pycodestyle: whitespace
+    "E3",      # pycodestyle: blank lines
+    "E5",      # pycodestyle: line length (E501; formatter owns wrapping)
+    "ERA",     # eradicate: no commented-out code
+    "EXE",     # flake8-executable: shebangs/permissions
+    "FBT",     # flake8-boolean-trap: boolean parameter hygiene
+    "FLY",     # flynt: f-string conversion
+    "FURB",    # refurb
+    "G",       # flake8-logging-format
+    "I",       # isort: import ordering
+    "ICN",     # flake8-import-conventions
+    "ISC",     # implicit string concatenation
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PERF",    # perflint
+    "PIE",     # flake8-pie
+    "PL",      # pylint rules (full PL family)
+    "PT",      # flake8-pytest-style
+    "PTH",     # flake8-use-pathlib
+    "Q",       # flake8-quotes
+    "RET",     # flake8-return
+    "RSE",     # flake8-raise
+    "RUF",     # ruff-specific rules
+    "S",       # flake8-bandit: security checks
+    "SIM",     # flake8-simplify
+    "SLF",     # flake8-self: private member access
+    "SLOT",    # flake8-slots
+    "T10",     # flake8-debugger (stable selector for `debugger`)
+    "TRY",     # tryceratops: exception handling style
+    "UP",      # pyupgrade
+    "W",       # pycodestyle warnings
+    "YTT",     # flake8-2020: useless sys.version checks
+]
+# Lighter test profile for test_*.py and the pytest conftest.py/_testlib.py
+# helpers (all contain "test" in the file name): strict-only families are not
+# enabled yet, plus a few deliberate test allowances.
+"**/*test*.py" = [
+    "A",       # flake8-builtins: no shadowing builtins
+    "C4",      # flake8-comprehensions
+    "C90",     # mccabe: cyclomatic complexity
+    "COM",     # flake8-commas
+    "D",       # pydocstyle: docstring conventions
+    "DTZ",     # flake8-datetimez: timezone-aware datetimes
+    "E402",    # tests adjust sys.path before importing runtime modules
+    "ERA",     # eradicate: no commented-out code
+    "EXE",     # flake8-executable: shebangs/permissions
+    "FBT",     # flake8-boolean-trap: boolean parameter hygiene
+    "FLY",     # flynt: f-string conversion
+    "FURB",    # refurb
+    "G",       # flake8-logging-format
+    "ICN",     # flake8-import-conventions
+    "ISC",     # implicit string concatenation
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PERF",    # perflint
+    "PL",      # pylint rules (full PL family)
+    "PT",      # flake8-pytest-style
+    "PTH",     # flake8-use-pathlib
+    "Q",       # flake8-quotes
+    "RSE",     # flake8-raise
+    "RUF001",  # game text/UI strings intentionally use symbols like ×, ★, —, …
+    "RUF002",  # same symbols in docstrings
+    "RUF003",  # same symbols in comments
+    "S",       # flake8-bandit: security checks
+    "SLF",     # flake8-self: private member access
+    "SLOT",    # flake8-slots
+    "T10",     # flake8-debugger (stable selector for `debugger`)
+    "TRY",     # tryceratops: exception handling style
+    "YTT",     # flake8-2020: useless sys.version checks
 ]
 
 [tool.mypy]
@@ -45,7 +249,18 @@ exclude_gitignore = true
 # web.config lives in gitignored android/app/src/main/python/web. Without this,
 # mypy resolves `web` to the wrong package in a clean checkout (CI) and fails.
 namespace_packages = false
-ignore_missing_imports = true
+# Resolve sibling runtime modules and test helpers from every checked directory.
+mypy_path = [
+    "android/app/src/main/python",
+    "android/tools",
+    "ios/tools",
+    "ios/python",
+    "scripts",
+    "web",
+]
+# Strict modules must fail on missing imports (see the override below); optional
+# or unstubbed modules are allowed through the missing-imports override.
+ignore_missing_imports = false
 follow_imports = "silent"
 show_error_codes = true
 # Global because mypy 2.4.1 rejects this flag in per-module overrides; baseline
@@ -101,6 +316,38 @@ module = [
 ]
 ignore_errors = true
 
-# Strict typing for owned/rewritten modules (pod_static, bunker_http) lives in
-# mypy-strict.toml because mypy 2.4.1 cannot override missing-import checking
-# per module. Legacy modules above stay ratcheted until migrated.
+# Optional or embedded modules without stubs/in every environment: Android's
+# Java bridge, vendor packages, optional image tools and generated helpers.
+[[tool.mypy.overrides]]
+module = [
+    "dump_masterdata",
+    "fontTools",
+    "fontTools.*",
+    "java",
+    "java.*",
+    "msgpack",
+    "msgpack.*",
+    "cv2",
+    "numpy",
+    "numpy.*",
+]
+ignore_missing_imports = true
+
+# Strict typing for owned/rewritten modules (pod_static, bunker_http).
+[[tool.mypy.overrides]]
+module = ["pod_static", "bunker_http", "bunker_http.*"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
+disallow_any_explicit = true
+warn_unreachable = true

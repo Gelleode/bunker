@@ -190,5 +190,5 @@ def test_missing_packages_are_named(serve_tree, fake_packages, start_serve):
     out, _ = serve.communicate(timeout=WAIT_SECONDS)
     assert serve.returncode == 2, out
     assert "Pod Programs needs python-multipart, lz4 in" in out
-    assert "-m pip install -r scripts/requirements-test.txt" in out
+    assert "uv sync --locked" in out
     assert not (serve_tree / "server/fake-server.log").exists()

@@ -30,7 +30,7 @@ def browser():
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
-        pytest.skip("needs Playwright (scripts/requirements-web-tests.txt)")
+        pytest.skip("needs Playwright (uv dependency group web-tests)")
     driver = sync_playwright().start()
     chrome = None
     try:
@@ -41,7 +41,7 @@ def browser():
             except Error:
                 continue
         if chrome is None:
-            pytest.skip("no browser: python -m playwright install chromium")
+            pytest.skip("no browser: uv run python -m playwright install chromium")
         yield chrome
     finally:
         try:

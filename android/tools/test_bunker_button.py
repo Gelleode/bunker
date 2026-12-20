@@ -22,7 +22,7 @@ LAYOUT = ROOT / "android/app/src/main/cpp/bunker_button_layout.c"
 try:
     from PIL import Image
 except ImportError:
-    Image = None
+    Image = None  # type: ignore[assignment]
 
 
 def header_png(text):

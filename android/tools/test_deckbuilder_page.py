@@ -34,7 +34,14 @@ SPECS = [
         [ref("memoir", "p1", "stage")],
         None,
     ),
-    model.CharacterSpec(ref("costume", "c2", "save"), None, [], ref("companion", "k1", "save"), [], ref("debris", "t1", "stage")),
+    model.CharacterSpec(
+        ref("costume", "c2", "save"),
+        None,  # type: ignore[arg-type]
+        [],
+        ref("companion", "k1", "save"),
+        [],
+        ref("debris", "t1", "stage"),
+    ),
     None,
 ]
 

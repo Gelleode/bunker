@@ -30,6 +30,12 @@ class TestReleaseChecks:
         # A status line starts with a space (" M"); trimmed, the first path lost its first letter.
         assert r.changed_files(" M CHANGELOG.md\n M README.md\nM  VERSION") == {"CHANGELOG.md", "README.md", "VERSION"}
 
+    def test_pyproject_version_is_bumped(self):
+        text = '[project]\nname = "bunker"\nversion = "1.0.0"\n\n[tool.ruff]\ntarget-version = "py311"\n'
+        assert r.set_pyproject_version(text, "2.7.0") == text.replace('version = "1.0.0"', 'version = "2.7.0"')
+        with pytest.raises(r.ReleaseError):
+            r.set_pyproject_version('[tool.ruff]\nversion = "1.0.0"\n', "2.7.0")
+
     def test_a_changelog_with_todays_section_passes(self):
         r.check_changelog(CHANGELOG, "1.10.5", today="2026-11-10")
 

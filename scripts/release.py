@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts a release: checks it, bumps VERSION, runs the unit tests, commits and tags.
+"""Cuts a release: checks it, bumps VERSION and pyproject.toml, runs the unit tests, commits and tags.
 
   scripts/release.py 1.10.5            # check, commit "Release 1.10.5", tag v1.10.5
   scripts/release.py 1.10.5 --push     # ... and push main and the tag (release.yml builds it)
@@ -7,9 +7,9 @@
 
 Write the release's CHANGELOG.md section first ("## 1.10.5 (YYYY-MM-DD)", its
 summary and the dated sections under it); README.md and docs/VALIDATION.md may
-change with it. The release commit takes those three and VERSION; anything else
-changed stops it. The tests are scripts/unit_tests.sh (PYTHON picks the
-interpreter), the ones release.yml runs before it builds.
+change with it. The release commit takes those three, VERSION and pyproject.toml;
+anything else changed stops it. The tests are scripts/unit_tests.py in the uv
+environment, the ones release.yml runs before it builds.
 """
 import argparse
 import datetime
@@ -35,6 +35,20 @@ def parse(version):
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ReleaseError(f"{version!r} is not a version like 1.10.5")
     return tuple(int(part) for part in version.split("."))
+
+
+def set_pyproject_version(text, version):
+    """Replace only the [project] version line, keeping the rest of pyproject.toml intact."""
+    lines = text.splitlines(keepends=True)
+    in_project = False
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            in_project = stripped == "[project]"
+        elif in_project and stripped.startswith("version = "):
+            lines[index] = f'version = "{version}"\n'
+            return "".join(lines)
+    raise ReleaseError("pyproject.toml has no [project] version")
 
 
 def check_changelog(text, version, today=None):
@@ -94,20 +108,28 @@ def main(argv=None):
         check_repository(args.version)
         check_changelog((ROOT / "CHANGELOG.md").read_text(), args.version)
         version_file = ROOT / "VERSION"
+        pyproject_file = ROOT / "pyproject.toml"
         before = version_file.read_text()
+        before_pyproject = pyproject_file.read_text()
         version_file.write_text(args.version + "\n")
+        pyproject_file.write_text(set_pyproject_version(before_pyproject, args.version))
         try:
             print("Running the unit tests…")
-            subprocess.run([str(ROOT / "scripts/unit_tests.sh")], check=True, env={**os.environ})
+            command = [sys.executable, str(ROOT / "scripts/unit_tests.py")]
+            if Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
+                command = ["uv", "run", "--locked", "python", str(ROOT / "scripts/unit_tests.py")]
+            subprocess.run(command, check=True, env={**os.environ}, cwd=ROOT)
         except subprocess.CalledProcessError:
             version_file.write_text(before)
+            pyproject_file.write_text(before_pyproject)
             raise ReleaseError("The unit tests failed; nothing was committed")
         if args.dry_run:
             version_file.write_text(before)
+            pyproject_file.write_text(before_pyproject)
             print(f"{args.version} is ready to release (dry run: nothing written)")
             return 0
         changed = changed_files(git("status", "--porcelain", "--untracked-files=no"))
-        git("add", *sorted(changed & RELEASE_FILES))
+        git("add", *sorted((changed & RELEASE_FILES) | {"pyproject.toml"}))
         git("commit", "--quiet", "-m", f"Release {args.version}")
         git("tag", "-a", f"v{args.version}", "-m", f"Bunker {args.version}")
         print(f"Committed \"Release {args.version}\" and tagged v{args.version}")

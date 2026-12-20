@@ -218,7 +218,7 @@ def main():
         env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
     if android:
         use_supported_jdk(parser, env)
-    tools = ["git", "go", "make", "protoc", "python3.11"]
+    tools = ["git", "go", "make", "protoc", "uv"]
     tools += ["apktool", "java"] if android else ["xcrun", "codesign", "zip"]
     for command in tools:
         if not shutil.which(command, path=env["PATH"]):
@@ -229,10 +229,10 @@ def main():
     prepare()
     work = ROOT / ".build"
     venv = work / "venv"
-    if not (venv / "bin/python").exists():
-        run("python3.11", "-m", "venv", venv, env=env)
-    python = venv / "bin/python"
-    run(python, "-m", "pip", "install", "-r", ROOT / "scripts/requirements-build.txt", env=env)
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not python.exists():
+        run("uv", "venv", venv, "--python", "3.11", env=env)
+    run("uv", "pip", "install", "--python", python, "--project", ROOT, "--group", "build", env=env)
     if region:  # A warning, not a refusal: the server takes either master data with either game.
         run(python, ROOT / "android/tools/master_region.py", "--game", region, master, env=env)
     if android:

@@ -43,6 +43,7 @@
 .env
 .env.*
 .venv/
+.envrc.local
 .pytest_cache/
 .coverage
 .coverage.*

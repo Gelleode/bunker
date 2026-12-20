@@ -3,8 +3,8 @@
 
 The page is rendered from overlays/python/web/templates with stand-in answers to its
 requests, so neither the server nor game files are needed. Needs playwright and jinja2
-(scripts/requirements-web-tests.txt) and a browser: Playwright's Chromium
-(python -m playwright install chromium), or Google Chrome. Skipped without them.
+(uv dependency group web-tests) and a browser: Playwright's Chromium
+(uv run python -m playwright install chromium), or Google Chrome. Skipped without them.
 """
 
 from pathlib import Path

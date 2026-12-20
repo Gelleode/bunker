@@ -2,7 +2,7 @@
 unless their box is ticked (patches/lunar-base-zzzzzzzzzzzz-dark-memory-bulk.patch).
 
 Run after scripts/prepare.py, with fastapi installed:
-    python3 -m pytest android/tools/test_dark_memory_bulk.py
+    uv run python -m pytest android/tools/test_dark_memory_bulk.py
 """
 
 import json

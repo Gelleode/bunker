@@ -133,5 +133,5 @@ class TestWiring:
         assert '"GetUserActorManpokei"' in reader
 
     def test_in_the_suite(self):
-        suite = (ROOT / "scripts/unit_tests.sh").read_text()
-        assert " test_map_live " in suite or " test_map_live.py " in suite
+        suite = (ROOT / "scripts/unit_tests.py").read_text()
+        assert '"test_map_live.py"' in suite

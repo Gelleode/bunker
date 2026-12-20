@@ -75,11 +75,11 @@ class TestSync:
             assert "3,000 paid gems" in json.loads(z.read("notices.json"))["notices"][0]["body"]
 
     def test_wording_matches_the_pack_builder(self):
-        # Optional notice-pack builder dependency; skip when requirements-notices.txt is absent.
+        # Optional notice-pack builder dependencies; skip when they are not installed.
         try:
             from rich_notice_content import GEM, RichNotices
         except ImportError:
-            pytest.skip("needs scripts/requirements-notices.txt")
+            pytest.skip("needs the uv notices dependency group (Pillow, beautifulsoup4, html5lib)")
         assert sync.GEM == GEM
         for s in (
             {"guar": "r3w"},
