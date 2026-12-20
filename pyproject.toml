@@ -1,5 +1,12 @@
-# Static-check configuration only; Python runtime dependencies live in the
-# per-platform requirements files and embedded runtimes.
+# Static-check and test-runner configuration only; Python runtime dependencies
+# live in the per-platform requirements files and embedded runtimes.
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --durations=20"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+timeout = 120
 
 [tool.ruff]
 target-version = "py311"

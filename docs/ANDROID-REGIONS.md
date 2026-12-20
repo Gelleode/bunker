@@ -123,13 +123,13 @@ selection does not change those original rewards or their patched dates.
 
 ## Tests
 
-Run the private-input tests with:
+Run the private-input tests with (pytest comes from `scripts/requirements-test.txt`):
 
 ```sh
 export BUNKER_GLOBAL_APK=/private/global-3.7.1.apk
 export BUNKER_JP_APK=/private/jp-3.7.1.apk
 cd android/tools
-python -m unittest test_game_regions -v
+python -m pytest test_game_regions.py -v
 ```
 
 For server mission tests against the private master files (neither is modified):

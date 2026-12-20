@@ -13,4 +13,5 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "PIE", "RET", "RUF"]
 ignore = [
     "E402",  # tests add repository/runtime paths to sys.path before imports
     "E731",  # lambda assignment allowed
+    "RUF001", "RUF002", "RUF003",  # game text/UI strings intentionally use symbols like ×, ★, —, … and quotes
 ]

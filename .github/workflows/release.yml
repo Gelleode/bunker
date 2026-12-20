@@ -30,9 +30,12 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: |
+            scripts/requirements-test.txt
             scripts/requirements-notices.txt
+            scripts/requirements-build.txt
+            scripts/requirements-runtime.txt
             scripts/requirements-web-tests.txt
-      - run: python3 -m pip install pycryptodome msgpack lz4 fonttools==4.56.0 fastapi==0.115.14 jinja2==3.1.6 python-multipart==0.0.20 httpx==0.28.1 -r scripts/requirements-notices.txt -r scripts/requirements-web-tests.txt
+      - run: python3 -m pip install -r scripts/requirements-test.txt -r scripts/requirements-notices.txt
       # Chromium for the Deck Builder page tests, kept by Playwright's pin.
       - uses: actions/cache@v6
         with:
@@ -92,10 +95,10 @@ jobs:
           uv python install 3.13
       - name: iOS packaging tests
         # These build tiny iOS executables with Xcode, so they run on macOS.
-        # fontTools: the game's fonts get the letters translations need (test_package_ipa).
+        # requirements-test.txt brings pytest and fontTools (test_package_ipa).
         run: |
-          python3.11 -m pip install fonttools==4.56.0
-          (cd ios/tools && python3.11 -m unittest test_package_ipa test_ios_update test_ipa_stream test_sign_ipa test_lt_text test_framework_build test_ios_regions)
+          python3.11 -m pip install -r scripts/requirements-test.txt
+          (cd ios/tools && python3.11 -m pytest -q test_package_ipa.py test_ios_update.py test_ipa_stream.py test_sign_ipa.py test_lt_text.py test_framework_build.py test_ios_regions.py)
       - name: Build the launcher framework and Python runtime
         run: |
           ios/tools/build_framework.sh none out

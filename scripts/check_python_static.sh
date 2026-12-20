@@ -14,14 +14,25 @@ if [ -n "${MYPY_PYTHON:-}" ]; then
     mypy_python=(--python-executable "$MYPY_PYTHON")
 fi
 
-tests=(
-    android/tools/test_http_contract.py
-    android/tools/test_bunker_http.py
-    android/tools/http_testlib.py
-)
+test_files=()
+for dir in scripts android/tools ios/tools web; do
+    while IFS= read -r path; do
+        test_files+=("$path")
+    done < <(find "$dir" -maxdepth 1 \( -name 'test_*.py' -o -name '*_testlib.py' -o -name 'conftest.py' \) -print | sort)
+done
 "$ruff_bin" check android/app/src/main/python
-"$ruff_bin" check --config ruff-tests.toml "${tests[@]}"
+"$ruff_bin" check --config ruff-tests.toml "${test_files[@]}"
+"$ruff_bin" format --check --config ruff-tests.toml "${test_files[@]}"
 "$mypy_bin" --config-file pyproject.toml "${mypy_python[@]}"
+# Test directories share conftest.py basenames; check each directory separately
+# so mypy does not treat them as the same module.
+for dir in scripts android/tools ios/tools web; do
+    dir_tests=()
+    while IFS= read -r path; do
+        dir_tests+=("$path")
+    done < <(find "$dir" -maxdepth 1 \( -name 'test_*.py' -o -name '*_testlib.py' -o -name 'conftest.py' \) -print | sort)
+    "$mypy_bin" --config-file pyproject.toml "${mypy_python[@]}" "${dir_tests[@]}"
+done
 
 strict=(android/app/src/main/python/pod_static.py)
 if [ -d android/app/src/main/python/bunker_http ]; then

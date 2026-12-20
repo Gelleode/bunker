@@ -126,14 +126,14 @@ binaries and by the tests below, not yet played on an iPhone, iPad or Mac. See
 [Android regions](ANDROID-REGIONS.md) for what was checked on the Japanese APK.
 
 To check every address against your own IPAs and master data (nothing is
-changed):
+changed), with pytest from `scripts/requirements-test.txt`:
 
 ```sh
 export BUNKER_GLOBAL_IPA=/private/com.square-enix.NieRSPww_3.7.1.ipa
 export BUNKER_JP_IPA=/private/com.square-enix.NieRSPjp_v3.7.1.ipa
 export BUNKER_TEST_GLOBAL_MASTER=/private/20240404193219.bin.e
 export BUNKER_TEST_JP_MASTER=/private/20240405123139.bin.e
-cd ios/tools && python3.11 -m unittest test_ios_regions -v
+cd ios/tools && python3.11 -m pytest test_ios_regions.py -v
 ```
 
 To derive the map again, put each game's `UnityFramework`,
@@ -281,8 +281,10 @@ background, so the page can still reach the server. Finish signing in quickly.
 
 ## Checks
 
+Pytest comes from `scripts/requirements-test.txt`.
+
 ```sh
-python3 -m unittest discover -s ios/tools -p 'test_*.py'
+python3 -m pytest ios/tools
 ios/tools/simulator_smoke.sh .build/ios/master/20240404193219.bin.e
 ```
 

@@ -246,8 +246,20 @@ separate from these checks. See [validation](VALIDATION.md).
 The small asset-preparation safety checks need no game files:
 
 ```sh
-python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 -m pytest scripts
 ```
+
+To measure coverage and find changed lines without tests, install
+`scripts/requirements-test.txt` (which includes pytest-cov and diff-cover) and
+run from the project root:
+
+```sh
+python3 -m pytest scripts --cov=scripts --cov-report=xml:coverage.xml
+diff-cover coverage.xml --compare-branch=upstream/main
+```
+
+Adjust `--cov` (and the test paths) to the package or directory under test, such
+as `android/tools`, `ios/tools` or `web`.
 
 ## Releases
 

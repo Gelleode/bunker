@@ -43,6 +43,10 @@
 .env
 .env.*
 .venv/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
 **/__pycache__/
 *.py[co]
 .DS_Store

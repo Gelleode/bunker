@@ -23,8 +23,9 @@ applies these controls. Fresh builds include them immediately.
 
 ## Tests
 
-Run `python3 -m unittest discover -s android/tools -p 'test_privacy.py'` and
-`python3 -m unittest discover -s android/tools -p 'test_update_apk.py'`.
+Run `python3 -m pytest android/tools/test_privacy.py` and
+`python3 -m pytest android/tools/test_update_apk.py` (pytest comes from
+`scripts/requirements-test.txt`).
 Synthetic fixtures cover manifest preservation, binary guards, repeated updates,
 compression, signing and failure cleanup. Tests requiring the original game APK
 skip when it is absent.

@@ -14,6 +14,11 @@ on:
       - "patches/**"
       - "android/app/src/main/python/**"
       - "android/app/src/main/cpp/scene_*"
+      - "scripts/requirements-test.txt"
+      - "scripts/requirements-build.txt"
+      - "scripts/requirements-runtime.txt"
+      - "scripts/requirements-web-tests.txt"
+      - "pyproject.toml"
       - ".github/workflows/ios-branch.yml"
       - ".github/actions/**"
   workflow_dispatch:
@@ -44,7 +49,9 @@ jobs:
           make -C server proto
           uv python install 3.13
       - name: Check the mobile scene renderer
-        run: python3.11 ios/tools/test_framework_build.py
+        run: |
+          python3.11 -m pip install -r scripts/requirements-test.txt
+          (cd ios/tools && python3.11 -m pytest -q test_framework_build.py)
       - name: Build the launcher framework and Python runtime
         run: |
           ios/tools/build_framework.sh none out

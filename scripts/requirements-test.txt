@@ -1,3 +1,12 @@
 -r requirements-build.txt
 -r requirements-runtime.txt
 -r requirements-web-tests.txt
+
+# Unit test runner and plugins.
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-cov==7.1.0
+pytest-randomly==5.1.0
+pytest-timeout==2.4.0
+pytest-xdist==3.9.0
+diff-cover==12.0.0
