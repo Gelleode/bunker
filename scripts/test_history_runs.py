@@ -44,7 +44,7 @@ class TestNoticeCorrections:
         assert tables["m_event_quest_chapter"]["rows"]["507"][1] == [1700186400000, 1701568799000]
 
     def test_the_committed_history_has_the_corrections(self):
-        rows = json.loads((ch.PYTHON / "calendar_history.json").read_text())["tables"]["m_event_quest_chapter"]["rows"]
+        rows = json.loads((ch.PYTHON / "calendar_history.json").read_text(encoding="utf-8"))["tables"]["m_event_quest_chapter"]["rows"]
         assert [1700186400000, 1701568799000] in rows["507"]
 
 
@@ -57,7 +57,7 @@ class TestWrittenRuns:
         assert tables["m_mission_term"]["rows"]["1002"] == [[ch.LAUNCH, 1637740799000]]
 
     def test_the_committed_history_has_the_written_runs(self):
-        tables = json.loads((ch.PYTHON / "calendar_history.json").read_text())["tables"]
+        tables = json.loads((ch.PYTHON / "calendar_history.json").read_text(encoding="utf-8"))["tables"]
         for (table, key), runs in ch.RUNS.items():
             assert tables[table]["rows"][key] == runs
 
@@ -80,7 +80,7 @@ class TestLaunchRuns:
         assert tables["m_quest_schedule"]["rows"]["2"] == [[ch.LAUNCH, 1634090399000], [1635148800000, 1637546399000]]
 
     def test_the_committed_history_has_the_launch_runs(self):
-        tables = json.loads((ch.PYTHON / "calendar_history.json").read_text())["tables"]
+        tables = json.loads((ch.PYTHON / "calendar_history.json").read_text(encoding="utf-8"))["tables"]
         assert len(ch.LAUNCH_RUNS) == 14
         for (table, key), end in ch.LAUNCH_RUNS.items():
             assert tables[table]["rows"][key][0] == [ch.LAUNCH, end], (table, key)

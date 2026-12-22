@@ -19,8 +19,15 @@ import pytest
 from assemble_apk import ApkWriter
 
 ROOT = Path(__file__).resolve().parents[2]
-SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / ("Library/Android/sdk" if sys.platform == "darwin" else "Android/Sdk")))
-APKSIGNER = SDK / "build-tools/36.0.0/apksigner"
+if os.environ.get("ANDROID_HOME"):
+    SDK = Path(os.environ["ANDROID_HOME"])
+elif sys.platform == "darwin":
+    SDK = Path.home() / "Library/Android/sdk"
+elif os.name == "nt":
+    SDK = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Android/Sdk"
+else:
+    SDK = Path.home() / "Android/Sdk"
+APKSIGNER = SDK / "build-tools/36.0.0" / ("apksigner.bat" if os.name == "nt" else "apksigner")
 SOURCE = Path(os.environ.get("BUNKER_TEST_APK") or ROOT / "android/app/build/outputs/apk/debug/app-debug.apk")
 
 
@@ -33,6 +40,7 @@ def unsigned_copy(source, target):
         writer.close()
 
 
+@pytest.mark.skipif(not APKSIGNER.is_file() or not SOURCE.is_file(), reason="needs the built debug APK and Android SDK apksigner")
 class TestSign:
     def test_signed_apk_verifies_with_bunker_key(self):
         with tempfile.TemporaryDirectory() as work:

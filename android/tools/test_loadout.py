@@ -44,9 +44,13 @@ int main(void) {
         path.text[path.length] = 'X';  // IL2CPP length is authoritative.
         calls = 0;
         result = &prefab;
-        assert(lookup() == &prefab && calls == 1);
-        result = NULL;
-        assert(!lookup() && calls == 2);  // fall back to the original request
+        if (i == 0) {
+            assert(lookup() == &prefab && calls == 1);
+            result = NULL;
+            assert(!lookup() && calls == 2);  // fall back to the original request
+        } else {
+            assert(!lookup() && calls == 0);  // character screen stays on the game's async path
+        }
         assert(!loadout_try_prefab(NULL, &type, load));
         assert(!loadout_try_prefab((uint8_t *)&path, NULL, load));
         path.length++;
@@ -60,7 +64,7 @@ int main(void) {
         path.text[0] |= 0x100;
         assert(!lookup());
         path.length = -1;
-        assert(!lookup() && calls == 2);
+        assert(!lookup() && calls == (i == 0 ? 2 : 0));
     }
 }
 """

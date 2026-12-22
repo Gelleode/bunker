@@ -1,6 +1,7 @@
 """Native mobile display tests. The EGL test uses offscreen Mesa when present."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -8,8 +9,10 @@ import pytest
 
 TOOLS = Path(__file__).resolve().parent
 CPP = TOOLS.parent / "app/src/main/cpp"
+HAVE_CC = bool(shutil.which("cc"))
 
 
+@pytest.mark.skipif(not HAVE_CC, reason="needs a C compiler")
 class TestScene:
     @pytest.fixture(autouse=True)
     def _scene_dir(self, tmp_path):
@@ -18,7 +21,7 @@ class TestScene:
     @pytest.fixture
     def build(self, _scene_dir):
         def make(test, *extra):
-            binary = self.dir / test
+            binary = self.dir / (test + (".exe" if os.name == "nt" else ""))
             subprocess.run(
                 [
                     "cc",
@@ -40,6 +43,7 @@ class TestScene:
 
         return make
 
+    @pytest.mark.skipif(os.name == "nt", reason="needs a POSIX C toolchain (-pthread)")
     def test_workers_wait_for_unity(self, build):
         subprocess.run([build("test_unity_start", CPP / "unity_start.c", "-pthread")], check=True)
 
