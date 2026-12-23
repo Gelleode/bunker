@@ -31,13 +31,14 @@ class TestUvConfig:
             "lz4==4.3.2",
         }
         groups = data["dependency-groups"]
-        names = {"build", "notices", "test", "lint"}
+        names = {"build", "notices", "test", "lint", "fab"}
         assert set(groups) == names | {"dev"}
-        assert [entry.get("include-group") for entry in groups["dev"]] == ["build", "notices", "test", "lint"]
+        assert [entry.get("include-group") for entry in groups["dev"]] == ["build", "notices", "test", "lint", "fab"]
         for name in names:
             assert all(isinstance(entry, str) for entry in groups[name]), name
         assert set(groups["build"]) == {"pycryptodome==3.21.0", "msgpack==1.1.1", "lz4==4.3.2", "fonttools==4.56.0"}
         assert set(groups["lint"]) == {"mypy==2.4.1", "ruff==0.17.7"}
+        assert set(groups["fab"]) == {"fabric==3.2.3"}
         assert set(groups["test"]) == {
             "playwright==1.64.1",
             "httpx==0.28.1",
@@ -87,7 +88,7 @@ class TestUvConfig:
             "msgpack",
             "lz4",
         }
-        assert {"dev", "build", "notices", "test", "lint"} <= set(packages["bunker"]["dev-dependencies"])
+        assert {"dev", "build", "notices", "test", "lint", "fab"} <= set(packages["bunker"]["dev-dependencies"])
         assert {
             "ruff",
             "mypy",
@@ -103,6 +104,7 @@ class TestUvConfig:
             "pytest-timeout",
             "pytest-xdist",
             "diff-cover",
+            "fabric",
         } <= packages.keys()
         assert packages["markupsafe"]["version"] == "3.0.3"
 

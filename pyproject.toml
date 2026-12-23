@@ -41,6 +41,7 @@ dev = [
     {include-group = "notices"},
     {include-group = "test"},
     {include-group = "lint"},
+    {include-group = "fab"},
 ]
 build = [
     "pycryptodome==3.21.0",
@@ -69,6 +70,9 @@ test = [
 lint = [
     "mypy==2.4.1",
     "ruff==0.17.7",
+]
+fab = [
+    "fabric==3.2.3",
 ]
 
 
